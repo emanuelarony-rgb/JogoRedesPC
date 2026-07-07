@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Triatlo Informático — Redes de Computadores</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#171b2e; --accent:#5b6bff; --accent2:#22d3ee;
+    --good:#22c55e; --bad:#ef4444; --text:#e8eaf6; --muted:#9aa0c3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Segoe UI',Arial,sans-serif; background:
+    radial-gradient(circle at 20% 10%, #232849 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh;
+  }
+  header{
+    padding:24px 20px 8px; text-align:center;
+  }
+  header h1{margin:0; font-size:26px; letter-spacing:.5px;}
+  header p{color:var(--muted); margin:6px 0 0; font-size:14px;}
+  .author{color:var(--accent2); font-weight:600;}
+  .wrap{max-width:760px; margin:0 auto; padding:16px 20px 60px;}
+  .card{
+    background:var(--card); border-radius:16px; padding:24px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); margin-bottom:20px;
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .hud{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:14px; color:var(--muted);}
+  .hud b{color:var(--text); font-size:18px;}
+  .bar{height:8px; border-radius:6px; background:#0009; overflow:hidden; margin-bottom:18px;}
+  .bar > div{height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s;}
+  .menu-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+  .game-btn{
+    background:linear-gradient(135deg,#1c2140,#242a52); border:1px solid rgba(255,255,255,.08);
+    padding:18px; border-radius:12px; text-align:left; cursor:pointer; color:var(--text);
+    transition:transform .15s, border-color .15s;
+  }
+  .game-btn:hover{transform:translateY(-2px); border-color:var(--accent2);}
+  .game-btn h3{margin:0 0 4px; font-size:17px;}
+  .game-btn span{color:var(--muted); font-size:13px;}
+  .q-text{font-size:17px; line-height:1.5; margin-bottom:16px;}
+  code.mono{font-family:'Consolas',monospace; background:#0009; padding:2px 6px; border-radius:6px; color:var(--accent2);}
+  .term{
+    background:#05070f; border-radius:10px; padding:16px; font-family:'Consolas',monospace;
+    font-size:13.5px; color:#8ef58e; white-space:pre-wrap; line-height:1.5; margin-bottom:16px;
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .options{display:grid; gap:10px;}
+  .opt{
+    background:#1c2140; border:1px solid rgba(255,255,255,.08); padding:12px 14px; border-radius:10px;
+    cursor:pointer; text-align:left; color:var(--text); font-size:14.5px;
+  }
+  .opt:hover{border-color:var(--accent);}
+  .opt.correct{background:rgba(34,197,94,.2); border-color:var(--good);}
+  .opt.wrong{background:rgba(239,68,68,.2); border-color:var(--bad);}
+  .drop-zone-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .layer{
+    border:1.5px dashed rgba(255,255,255,.25); border-radius:10px; padding:10px; min-height:70px;
+    font-size:12.5px; color:var(--muted);
+  }
+  .layer strong{display:block; color:var(--text); font-size:13px; margin-bottom:6px;}
+  .layer.over{border-color:var(--accent2); background:rgba(34,211,238,.08);}
+  .chip-tray{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+  .chip{
+    background:var(--accent); color:#fff; padding:8px 12px; border-radius:20px; font-size:13px;
+    cursor:grab; user-select:none;
+  }
+  .chip.placed{opacity:.35; cursor:default;}
+  input[type=text]{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.15);
+    background:#0009; color:var(--text); font-size:15px; margin-bottom:12px;
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#0b0c17;
+    font-weight:700; padding:12px 18px; border-radius:10px; cursor:pointer; font-size:14.5px;
+  }
+  button.ghost{
+    background:transparent; border:1px solid rgba(255,255,255,.2); color:var(--text);
+    padding:12px 18px; border-radius:10px; cursor:pointer; font-size:14.5px;
+  }
+  .center{text-align:center;}
+  .big-score{font-size:44px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .leader-row{display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px;}
+  .muted{color:var(--muted); font-size:13px;}
+  .hint{font-size:12.5px; color:var(--muted); margin-top:-8px; margin-bottom:14px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌐 Triatlo Informático</h1>
+  <p>Módulo de Redes de Computadores — desenvolvido por <span class="author">Emanuel Afonso Remany Arony</span></p>
+</header>
+
+<div class="wrap" id="app"></div>
+
+<script>
+const app = document.getElementById('app');
+
+// ---------- Estado global ----------
+let state = {
+  screen: 'menu',
+  playerName: '',
+  scores: { subnet: null, osi: null, trace: null },
+  currentGameData: null,
+};
+
+// ---------- Storage helpers ----------
+async function saveResult(name, totals){
+  try{
+    const key = 'triatlo_result:' + name.toLowerCase().replace(/\s+/g,'_');
+    await window.storage.set(key, JSON.stringify({ name, ...totals, ts: Date.now() }), true);
+  }catch(e){ console.error('Erro ao guardar resultado', e); }
+}
+async function loadLeaderboard(){
+  try{
+    const list = await window.storage.list('triatlo_result:', true);
+    if(!list || !list.keys) return [];
+    const entries = [];
+    for(const k of list.keys){
+      try{
+        const r = await window.storage.get(k, true);
+        if(r) entries.push(JSON.parse(r.value));
+      }catch(e){}
+    }
+    return entries.sort((a,b)=> b.total - a.total);
+  }catch(e){ return []; }
+}
+
+// ================= MENU =================
+function renderMenu(){
+  app.innerHTML = `
+    <div class="card">
+      <p class="muted">Três jogos individuais, até 20 minutos cada, focados em Redes de Computadores.</p>
+      <div class="menu-grid">
+        <div class="game-btn" data-game="subnet">
+          <h3>1️⃣ Subnet Sprint</h3>
+          <span>Cálculo de sub-redes: máscara, rede, broadcast e hosts válidos.</span>
+        </div>
+        <div class="game-btn" data-game="osi">
+          <h3>2️⃣ OSI Match</h3>
+          <span>Associa protocolos e equipamentos à camada correta do modelo OSI.</span>
+        </div>
+        <div class="game-btn" data-game="trace">
+          <h3>3️⃣ Trace the Packet</h3>
+          <span>Diagnostica falhas de rede a partir de outputs simulados de ping/traceroute.</span>
+        </div>
+      </div>
+    </div>
+    <div class="card center">
+      <button class="ghost" id="btn-leader">🏆 Ver classificação</button>
+    </div>
+  `;
+  app.querySelectorAll('.game-btn').forEach(btn=>{
+    btn.onclick = () => startGame(btn.dataset.game);
+  });
+  document.getElementById('btn-leader').onclick = renderLeaderboard;
+}
+
+async function renderLeaderboard(){
+  const entries = await loadLeaderboard();
+  app.innerHTML = `<div class="card">
+    <h3>🏆 Classificação</h3>
+    ${entries.length ? entries.map((e,i)=>`
+      <div class="leader-row"><span>${i+1}. ${e.name}</span><b>${e.total} pts</b></div>
+    `).join('') : '<p class="muted">Ainda sem resultados guardados.</p>'}
+    <div style="margin-top:16px" class="center"><button class="primary" id="back">Voltar</button></div>
+  </div>`;
+  document.getElementById('back').onclick = renderMenu;
+}
+
+// ================= Utilidades de pontuação =================
+function timeBonus(secondsLeft, maxSeconds){
+  return Math.round((secondsLeft / maxSeconds) * 50);
+}
+
+// ================= JOGO 1: Subnet Sprint =================
+function genSubnetQuestion(level){
+  // level 0: /24 simples | level 1: /25-/27 | level 2: /28-/30
+  const ranges = [[24,24],[25,27],[28,30]];
+  const [lo,hi] = ranges[Math.min(level, ranges.length-1)];
+  const cidr = lo + Math.floor(Math.random()*(hi-lo+1));
+  const oct = ()=>Math.floor(Math.random()*220)+1;
+  const ip = `192.168.${oct()%50}.0`;
+  const hostBits = 32-cidr;
+  const blockSize = Math.pow(2, hostBits);
+  const maskParts = [255,255,255,255];
+  // simplistic: only touch last octet for /24+ within 192.168.x.0
+  const lastOctetMask = 256 - blockSize;
+  const mask = `255.255.255.${cidr>=24 ? lastOctetMask : 0}`;
+  const network = ip; // base network for simplicity (already aligned)
+  const broadcastLast = blockSize - 1;
+  const broadcast = ip.replace(/\.0$/, '.' + broadcastLast);
+  const validHosts = blockSize - 2;
+  return { ip, cidr, mask, network, broadcast, validHosts };
+}
+
+function startSubnetGame(){
+  state.currentGameData = { level:0, round:1, maxRounds:5, correct:0, timeLeft:0, timer:null, q:null };
+  nextSubnetRound();
+}
+function nextSubnetRound(){
+  const g = state.currentGameData;
+  if(g.round > g.maxRounds){ return endGame('subnet', g.correct); }
+  g.q = genSubnetQuestion(Math.floor((g.round-1)/2));
+  g.timeLeft = 30;
+  renderSubnetRound();
+  clearInterval(g.timer);
+  g.timer = setInterval(()=>{
+    g.timeLeft--;
+    const el = document.getElementById('time-left');
+    if(el) el.textContent = g.timeLeft + 's';
+    const bar = document.getElementById('bar-fill');
+    if(bar) bar.style.width = (g.timeLeft/30*100)+'%';
+    if(g.timeLeft<=0){ clearInterval(g.timer); checkSubnetAnswer(true); }
+  }, 1000);
+}
+function renderSubnetRound(){
+  const g = state.currentGameData;
+  app.innerHTML = `
+    <div class="card">
+      <div class="hud"><span>Ronda ${g.round}/${g.maxRounds}</span><b id="time-left">${g.timeLeft}s</b></div>
+      <div class="bar"><div id="bar-fill" style="width:100%"></div></div>
+      <p class="q-text">Endereço: <code class="mono">${g.q.ip}/${g.q.cidr}</code><br>Indica o endereço de <b>broadcast</b> desta sub-rede:</p>
+      <input type="text" id="answer" placeholder="ex: 192.168.1.255" autocomplete="off">
+      <button class="primary" id="submit">Confirmar</button>
+      <p class="hint">Dica: hosts válidos = 2^(32-prefixo) − 2</p>
+    </div>
+  `;
+  document.getElementById('submit').onclick = ()=>checkSubnetAnswer(false);
+  document.getElementById('answer').addEventListener('keydown', e=>{ if(e.key==='Enter') checkSubnetAnswer(false); });
+}
+function checkSubnetAnswer(timedOut){
+  const g = state.currentGameData;
+  clearInterval(g.timer);
+  const input = document.getElementById('answer');
+  const val = input ? input.value.trim() : '';
+  const ok = !timedOut && val === g.q.broadcast;
+  if(ok){ g.correct++; }
+  app.innerHTML = `
+    <div class="card center">
+      <h3 style="color:${ok?'var(--good)':'var(--bad)'}">${timedOut ? '⏱️ Tempo esgotado' : (ok ? '✅ Correto!' : '❌ Incorreto')}</h3>
+      <p>Resposta correta: <code class="mono">${g.q.broadcast}</code></p>
+      <p class="muted">Máscara: ${g.q.mask} · Hosts válidos: ${g.q.validHosts}</p>
+      <button class="primary" id="next">Continuar</button>
+    </div>`;
+  document.getElementById('next').onclick = ()=>{ g.round++; nextSubnetRound(); };
+}
+
+// ================= JOGO 2: OSI Match =================
+const OSI_LAYERS = [
+  {id:'app', name:'Aplicação', items:['HTTP']},
+  {id:'transport', name:'Transporte', items:['TCP']},
+  {id:'network', name:'Rede', items:['IP','Router']},
+  {id:'link', name:'Ligação de Dados', items:['Ethernet','Switch']},
+];
+function startOsiGame(){
+  const allItems = OSI_LAYERS.flatMap(l=>l.items.map(it=>({item:it, layer:l.id})));
+  for(let i=allItems.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [allItems[i],allItems[j]]=[allItems[j],allItems[i]]; }
+  state.currentGameData = { items: allItems, placed:0, correct:0, timeLeft:60, timer:null };
+  renderOsiGame();
+  const g = state.currentGameData;
+  g.timer = setInterval(()=>{
+    g.timeLeft--;
+    const el = document.getElementById('osi-time'); if(el) el.textContent = g.timeLeft+'s';
+    if(g.timeLeft<=0){ clearInterval(g.timer); endGame('osi', g.correct); }
+  },1000);
+}
+function renderOsiGame(){
+  const g = state.currentGameData;
+  app.innerHTML = `
+    <div class="card">
+      <div class="hud"><span>Arrasta cada elemento para a camada correta</span><b id="osi-time">${g.timeLeft}s</b></div>
+      <div class="chip-tray" id="tray">
+        ${g.items.map((it,i)=>`<div class="chip" draggable="true" data-i="${i}">${it.item}</div>`).join('')}
+      </div>
+      <div class="drop-zone-grid">
+        ${OSI_LAYERS.map(l=>`<div class="layer" data-layer="${l.id}"><strong>${l.name}</strong><span id="drop-${l.id}"></span></div>`).join('')}
+      </div>
+    </div>`;
+  let dragged = null;
+  app.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('dragstart', e=>{ dragged = chip; });
+  });
+  app.querySelectorAll('.layer').forEach(zone=>{
+    zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', ()=> zone.classList.remove('over'));
+    zone.addEventListener('drop', e=>{
+      e.preventDefault(); zone.classList.remove('over');
+      if(!dragged || dragged.classList.contains('placed')) return;
+      const idx = dragged.dataset.i;
+      const item = g.items[idx];
+      const target = zone.dataset.layer;
+      const ok = item.layer === target;
+      dragged.classList.add('placed');
+      dragged.setAttribute('draggable','false');
+      const slot = document.getElementById('drop-'+target);
+      slot.innerHTML += `<div style="color:${ok?'var(--good)':'var(--bad)'}">${item.item} ${ok?'✔':'✘'}</div>`;
+      if(ok) g.correct++;
+      g.placed++;
+      if(g.placed >= g.items.length){ clearInterval(g.timer); setTimeout(()=>endGame('osi', g.correct), 600); }
+    });
+  });
+}
+
+// ================= JOGO 3: Trace the Packet =================
+const TRACE_CASES = [
+  { term: `$ ping 192.168.1.10\nPING 192.168.1.10: 56 data bytes\nRequest timeout for icmp_seq 0\nRequest timeout for icmp_seq 1\nRequest timeout for icmp_seq 2\n--- 192.168.1.10 ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss`,
+    options:['Host de destino inatingível / firewall a bloquear ICMP','Erro de resolução DNS','Duplicação de endereço IP','Colisão na camada física'], correct:0 },
+  { term: `$ nslookup www.exemplo.com\n;; connection timed out; no servers could be reached`,
+    options:['Cabo de rede desligado','Falha de resolução DNS (servidor DNS inacessível)','Sub-rede mal configurada','Porta TCP fechada'], correct:1 },
+  { term: `$ traceroute 8.8.8.8\n1  192.168.1.1  1.2 ms\n2  * * *\n3  * * *\n4  * * *`,
+    options:['O gateway/router seguinte não está a responder ou bloqueia traceroute','O DNS está corrompido','O cabo Ethernet está com defeito físico','Erro de sub-rede no host de origem'], correct:0 },
+  { term: `$ ping 192.168.1.20\nPING 192.168.1.20: 56 data bytes\n64 bytes from 192.168.1.20: icmp_seq=0 ttl=64 time=220.5 ms\n64 bytes from 192.168.1.20: icmp_seq=1 ttl=64 time=310.2 ms\n64 bytes from 192.168.1.20: icmp_seq=2 ttl=64 time=280.7 ms`,
+    options:['Latência elevada, possível congestionamento de rede','Perda total de pacotes','Falha de DNS','Endereço IP duplicado'], correct:0 },
+];
+function startTraceGame(){
+  state.currentGameData = { round:0, maxRounds: TRACE_CASES.length, correct:0, timeLeft:0, timer:null };
+  nextTraceRound();
+}
+function nextTraceRound(){
+  const g = state.currentGameData;
+  if(g.round >= g.maxRounds){ return endGame('trace', g.correct); }
+  g.timeLeft = 25;
+  renderTraceRound();
+  clearInterval(g.timer);
+  g.timer = setInterval(()=>{
+    g.timeLeft--;
+    const el = document.getElementById('trace-time'); if(el) el.textContent = g.timeLeft+'s';
+    if(g.timeLeft<=0){ clearInterval(g.timer); pickTraceAnswer(-1); }
+  },1000);
+}
+function renderTraceRound(){
+  const g = state.currentGameData;
+  const c = TRACE_CASES[g.round];
+  app.innerHTML = `
+    <div class="card">
+      <div class="hud"><span>Caso ${g.round+1}/${g.maxRounds}</span><b id="trace-time">${g.timeLeft}s</b></div>
+      <div class="term">${c.term}</div>
+      <p class="q-text">Qual é a causa mais provável?</p>
+      <div class="options">
+        ${c.options.map((o,i)=>`<div class="opt" data-i="${i}">${o}</div>`).join('')}
+      </div>
+    </div>`;
+  app.querySelectorAll('.opt').forEach(o=>{
+    o.onclick = ()=>pickTraceAnswer(parseInt(o.dataset.i));
+  });
+}
+function pickTraceAnswer(i){
+  const g = state.currentGameData;
+  clearInterval(g.timer);
+  const c = TRACE_CASES[g.round];
+  const ok = i === c.correct;
+  if(ok) g.correct++;
+  document.querySelectorAll('.opt').forEach((o,idx)=>{
+    if(idx===c.correct) o.classList.add('correct');
+    else if(idx===i) o.classList.add('wrong');
+  });
+  setTimeout(()=>{ g.round++; nextTraceRound(); }, 900);
+}
+
+// ================= Fim de jogo por módulo =================
+function endGame(gameKey, correctCount){
+  state.scores[gameKey] = correctCount;
+  const labels = { subnet:'Subnet Sprint', osi:'OSI Match', trace:'Trace the Packet' };
+  app.innerHTML = `
+    <div class="card center">
+      <h3>${labels[gameKey]} concluído</h3>
+      <div class="big-score">${correctCount}</div>
+      <p class="muted">respostas corretas</p>
+      <button class="primary" id="back-menu">Voltar ao menu</button>
+    </div>`;
+  document.getElementById('back-menu').onclick = renderMenu;
+  maybeFinishTriathlon();
+}
+async function maybeFinishTriathlon(){
+  const { subnet, osi, trace } = state.scores;
+  if(subnet===null || osi===null || trace===null) return;
+  const total = (subnet*10) + (osi*10) + (trace*10);
+  const name = prompt('Triatlo completo! Introduz o teu nome para guardar a pontuação:');
+  if(name && name.trim()){
+    await saveResult(name.trim(), { total, subnet, osi, trace });
+    alert('Pontuação guardada: ' + total + ' pts');
+  }
+  state.scores = { subnet:null, osi:null, trace:null };
+}
+
+function startGame(game){
+  if(game==='subnet') startSubnetGame();
+  else if(game==='osi') startOsiGame();
+  else if(game==='trace') startTraceGame();
+}
+
+renderMenu();
+</script>
+</body>
+</html>
